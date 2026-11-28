@@ -5,6 +5,15 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.io.File;
+
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.startsWith;
+
 public class CreateProjectIT extends AbstractSdkIT {
 
     Model model;
@@ -55,6 +64,27 @@ public class CreateProjectIT extends AbstractSdkIT {
         executeTask("create-project");
         assertSuccess();
         assertProjectCreated();
+        assertThat(getParentVersion(), allOf(startsWith("2."), not("2.0.0"), not(containsString("SNAPSHOT"))));
+    }
+
+    @Test
+    public void createProject_shouldUseTheGivenParentVersion() throws Exception {
+        addTaskParam("type", "platform-module");
+
+        addTaskParam("moduleId", "test");
+        addTaskParam("moduleName", "Test");
+        addTaskParam("moduleDescription", "none");
+        addTaskParam("groupId", "org.openmrs.module");
+        addTaskParam("version", "1.0.0-SNAPSHOT");
+        addTaskParam("parentVersion", "2.2.0");
+
+        addAnswer("2.7.0");
+        addTaskParam(BATCH_ANSWERS, getAnswers()); //only to set interactive mode to false
+
+        executeTask("create-project");
+        assertSuccess();
+        assertProjectCreated();
+        assertThat(getParentVersion(), is("2.2.0"));
     }
 
     @Test
@@ -161,6 +191,10 @@ public class CreateProjectIT extends AbstractSdkIT {
         assertFilePresent("test", "api");
         assertFilePresent("test", "omod");
         assertFilePresent("test", "pom.xml");
+    }
+
+    private String getParentVersion() throws Exception {
+        return getTestPom(new File(testDirectory, "test")).getParent().getVersion();
     }
 
     private void assertContentPackageCreated() {

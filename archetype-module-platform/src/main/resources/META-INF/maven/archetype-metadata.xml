@@ -21,6 +21,9 @@
 		<requiredProperty key="javaVersion">
 			<defaultValue>8</defaultValue>
 		</requiredProperty>
+		<requiredProperty key="parentVersion">
+			<defaultValue>2.3.0</defaultValue>
+		</requiredProperty>
 	</requiredProperties>
 	<fileSets>
 		<fileSet encoding="UTF-8" filtered="true">
