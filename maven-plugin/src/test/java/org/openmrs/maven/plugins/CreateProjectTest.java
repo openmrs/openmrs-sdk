@@ -3,12 +3,14 @@ package org.openmrs.maven.plugins;
 import static org.hamcrest.Matchers.lessThan;
 import static org.hamcrest.Matchers.is;
 import static org.junit.Assert.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import org.apache.maven.plugin.MojoExecutionException;
@@ -16,6 +18,8 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.ExpectedException;
+import org.openmrs.maven.plugins.model.Artifact;
+import org.openmrs.maven.plugins.utility.VersionsHelper;
 import org.openmrs.maven.plugins.utility.Wizard;
 
 public class CreateProjectTest {
@@ -96,5 +100,29 @@ public class CreateProjectTest {
         createProject.chooseRefappVersion();
 
         verify(wizard, times(1)).promptForValueIfMissingWithDefault(anyString(), eq(null), anyString(), anyString());
+    }
+
+    @Test
+    public void resolveParentVersion_shouldUseLatestReleasedVersion() {
+        createProject.versionsHelper = mock(VersionsHelper.class);
+        when(createProject.versionsHelper.getLatestReleasedVersion(any(Artifact.class), eq(2))).thenReturn("2.9.0");
+
+        assertThat(createProject.resolveParentVersion(), is("2.9.0"));
+    }
+
+    @Test
+    public void resolveParentVersion_shouldPreferTheParentVersionParameter() {
+        createProject.versionsHelper = mock(VersionsHelper.class);
+        createProject.setParentVersion("2.1.0");
+
+        assertThat(createProject.resolveParentVersion(), is("2.1.0"));
+        verifyNoInteractions(createProject.versionsHelper);
+    }
+
+    @Test
+    public void resolveParentVersion_shouldFallBackToDefaultIfNoReleaseCanBeResolved() {
+        createProject.versionsHelper = mock(VersionsHelper.class);
+
+        assertThat(createProject.resolveParentVersion(), is(CreateProject.DEFAULT_MODULE_PARENT_VERSION));
     }
 }

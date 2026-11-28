@@ -13,6 +13,7 @@ import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.core.Is.is;
 import static org.hamcrest.core.IsEqual.equalTo;
 
@@ -38,6 +39,19 @@ public class VersionsHelperTest {
         String res = helper.getLatestReleasedVersion(
                 createTestVersions("1.8.8", "1.8.3", "1.8.10-SNAPSHOT", "1.8.9-alpha"));
         assertThat(res, is(equalTo("1.8.8")));
+    }
+
+    @Test
+    public void getLatestReleasedVersion_shouldOnlyIncludeReleasesFromGivenMajorVersion() {
+        String res = helper.getLatestReleasedVersion(
+                createTestVersions("1.1.2", "2.0.0", "2.10.0", "2.9.0", "2.11.0-SNAPSHOT", "2.12.0-alpha", "3.0.0"), 2);
+        assertThat(res, is(equalTo("2.10.0")));
+    }
+
+    @Test
+    public void getLatestReleasedVersion_shouldReturnNullIfGivenMajorVersionHasOnlySnapshots() {
+        String res = helper.getLatestReleasedVersion(createTestVersions("1.1.2", "2.0.0-SNAPSHOT"), 2);
+        assertThat(res, is(nullValue()));
     }
 
     @Test

@@ -6,6 +6,7 @@ import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
+import org.openmrs.maven.plugins.model.Artifact;
 import org.openmrs.maven.plugins.model.Project;
 import org.openmrs.maven.plugins.model.Version;
 import org.openmrs.maven.plugins.utility.OwaHelper;
@@ -88,6 +89,16 @@ public class CreateProject extends AbstractTask {
 	private static final String AUTHOR_PROMPT_TMPL = "Who is the author of the module?";
 
 	private static final String MODULE_TYPE_PROMPT = "What kind of project would you like to create?";
+
+	private static final String MODULE_PARENT_ARTIFACT_ID = "maven-parent-openmrs-module";
+
+	private static final int MODULE_PARENT_MAJOR_VERSION = 2;
+
+	/**
+	 * Used when the latest parent version cannot be resolved, e.g. when offline
+	 */
+	static final String DEFAULT_MODULE_PARENT_VERSION = "2.3.0";
+
 	private static final Logger log = LoggerFactory.getLogger(CreateProject.class);
 
 	/**
@@ -215,8 +226,18 @@ public class CreateProject extends AbstractTask {
 	@Parameter(property = "javaVersion")
 	private String javaVersion;
 
+	/**
+	 * The maven-parent-openmrs-module version for the generated module. Defaults to the latest released 2.x version.
+	 */
+	@Parameter(property = "parentVersion")
+	private String parentVersion;
+
 	public void setWizard(Wizard wizard) {
 		this.wizard = wizard;
+	}
+
+	void setParentVersion(String parentVersion) {
+		this.parentVersion = parentVersion;
 	}
 
 	public void setProjectType(String type) {
@@ -322,11 +343,13 @@ public class CreateProject extends AbstractTask {
 			properties.setProperty("openmrsPlatformVersion", platform);
 			properties.setProperty("moduleClassnamePrefix", moduleClassnamePrefix);
 			validateAndSetJavaVersion(properties);
+			properties.setProperty("parentVersion", resolveParentVersion());
 		} else if (refapp != null) {
 			properties.setProperty("openmrsRefappVersion", refapp);
 			properties.setProperty("moduleClassnamePrefix", moduleClassnamePrefix);
 			validateAndSetJavaVersion(properties);
 			resolveLegacyUiVersion(refapp, properties);
+			properties.setProperty("parentVersion", resolveParentVersion());
 		}
 		properties.setProperty("package", packageName);
 		mavenSession.getUserProperties().putAll(properties);
@@ -414,6 +437,22 @@ public class CreateProject extends AbstractTask {
 		Version v1 = new Version(version1);
 		Version v2 = new Version(version2);
 		return v1.lower(v2);
+	}
+
+	String resolveParentVersion() {
+		if (StringUtils.isNotBlank(parentVersion)) {
+			return parentVersion.trim();
+		}
+		Artifact parent = new Artifact(MODULE_PARENT_ARTIFACT_ID, DEFAULT_MODULE_PARENT_VERSION,
+				"org.openmrs.maven.parents", "pom");
+		String latest = versionsHelper.getLatestReleasedVersion(parent, MODULE_PARENT_MAJOR_VERSION);
+		if (latest == null) {
+			log.warn("Could not resolve the latest version of {}; defaulting to {}", MODULE_PARENT_ARTIFACT_ID,
+					DEFAULT_MODULE_PARENT_VERSION);
+			return DEFAULT_MODULE_PARENT_VERSION;
+		}
+		log.info("Resolved {} version {}", MODULE_PARENT_ARTIFACT_ID, latest);
+		return latest;
 	}
 
 	private void resolveLegacyUiVersion(String refappVersion, Properties properties) throws MojoExecutionException {

@@ -27,6 +27,9 @@
 		<requiredProperty key="useRelease">
 			<defaultValue>false</defaultValue>
 		</requiredProperty>
+		<requiredProperty key="parentVersion">
+			<defaultValue>2.3.0</defaultValue>
+		</requiredProperty>
     </requiredProperties>
 	<fileSets>
 		<fileSet encoding="UTF-8" filtered="true">

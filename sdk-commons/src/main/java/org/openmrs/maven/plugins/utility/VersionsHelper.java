@@ -93,6 +93,24 @@ public class VersionsHelper {
     }
 
     /**
+     * @param artifact the Maven artifact to get the latest released version of
+     * @param majorVersion the major version line to restrict the search to
+     * @return latest released version in that major version line, or null if none is available.
+     * Unlike {@link #getLatestReleasedVersion(Artifact)}, this never falls back to a SNAPSHOT.
+     */
+    public String getLatestReleasedVersion(Artifact artifact, int majorVersion) {
+        return getLatestReleasedVersion(getVersions(artifact), majorVersion);
+    }
+
+    public String getLatestReleasedVersion(List<ArtifactVersion> versions, int majorVersion) {
+        return versions.stream()
+                .filter(v -> v.getMajorVersion() == majorVersion && v.getQualifier() == null)
+                .map(ArtifactVersion::toString)
+                .max((v1, v2) -> new ComparableVersion(v1).compareTo(new ComparableVersion(v2)))
+                .orElse(null);
+    }
+
+    /**
      * @param artifact the artifact to get the suggested versions for
      * @param maxReleases upper limit of number of releases
      * @return list of suggested versions
