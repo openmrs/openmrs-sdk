@@ -11,6 +11,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.Properties;
+
 import org.apache.maven.plugin.MojoExecutionException;
 import org.junit.Before;
 import org.junit.Rule;
@@ -96,5 +98,38 @@ public class CreateProjectTest {
         createProject.chooseRefappVersion();
 
         verify(wizard, times(1)).promptForValueIfMissingWithDefault(anyString(), eq(null), anyString(), anyString());
+    }
+
+    @Test
+    public void resolveReferenceApplicationVersion_shouldReturnCoreVersionOfReferenceApplication() {
+        Properties refappProperties = new Properties();
+        refappProperties.setProperty("openMRSVersion", "2.4.0");
+
+        assertThat(createProject.resolveReferenceApplicationVersion(refappProperties, "openMRSVersion",
+                "openmrsPlatformVersion", "1.0.0", "2.12.0"), is("2.4.0"));
+    }
+
+    @Test
+    public void resolveReferenceApplicationVersion_shouldReturnDefaultWhenPropertyIsMissing() {
+        assertThat(createProject.resolveReferenceApplicationVersion(new Properties(), "openMRSVersion",
+                "openmrsPlatformVersion", CreateProject.DEFAULT_REFAPP_PLATFORM_VERSION, "2.12.0"),
+                is(CreateProject.DEFAULT_REFAPP_PLATFORM_VERSION));
+    }
+
+    @Test
+    public void resolveReferenceApplicationVersion_shouldReturnDefaultWhenReferenceApplicationCouldNotBeLoaded() {
+        assertThat(createProject.resolveReferenceApplicationVersion(null, "openMRSVersion",
+                "openmrsPlatformVersion", CreateProject.DEFAULT_REFAPP_PLATFORM_VERSION, "2.12.0"),
+                is(CreateProject.DEFAULT_REFAPP_PLATFORM_VERSION));
+    }
+
+    @Test
+    public void resolveReferenceApplicationVersion_shouldReturnDefaultWhenPropertyIsAnUnresolvedExpression() {
+        Properties refappProperties = new Properties();
+        refappProperties.setProperty("openMRSVersion", "${openmrs.version}");
+
+        assertThat(createProject.resolveReferenceApplicationVersion(refappProperties, "openMRSVersion",
+                "openmrsPlatformVersion", CreateProject.DEFAULT_REFAPP_PLATFORM_VERSION, "2.12.0"),
+                is(CreateProject.DEFAULT_REFAPP_PLATFORM_VERSION));
     }
 }
