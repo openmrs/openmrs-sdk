@@ -5,6 +5,11 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.io.File;
+
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
+
 public class CreateProjectIT extends AbstractSdkIT {
 
     Model model;
@@ -40,6 +45,8 @@ public class CreateProjectIT extends AbstractSdkIT {
         executeTask("create-project");
         assertSuccess();
         assertProjectCreated();
+        // Reference Application 2.12.0 uses core 2.4.0
+        assertThat(getGeneratedPom().getProperties().getProperty("openmrsPlatformVersion"), is("2.4.0"));
     }
 
     @Test
@@ -161,6 +168,10 @@ public class CreateProjectIT extends AbstractSdkIT {
         assertFilePresent("test", "api");
         assertFilePresent("test", "omod");
         assertFilePresent("test", "pom.xml");
+    }
+
+    private Model getGeneratedPom() throws Exception {
+        return getTestPom(new File(testDirectory, "test"));
     }
 
     private void assertContentPackageCreated() {

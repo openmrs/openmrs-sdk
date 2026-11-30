@@ -42,6 +42,11 @@ public class CreateProject extends AbstractTask {
 
 	private static final String TYPE_REFAPP = "referenceapplication-module";
 
+	private static final String DEFAULT_REFAPP_LEGACYUI_VERSION = "2.0.0";
+
+	// The core version used by Reference Application 2.12.0, the lowest version create-project accepts
+	static final String DEFAULT_REFAPP_PLATFORM_VERSION = "2.4.0";
+
 	private static final String TYPE_OWA = "owa-project";
 
 	private static final String TYPE_CONTENT_PACKAGE = "content-package";
@@ -326,7 +331,7 @@ public class CreateProject extends AbstractTask {
 			properties.setProperty("openmrsRefappVersion", refapp);
 			properties.setProperty("moduleClassnamePrefix", moduleClassnamePrefix);
 			validateAndSetJavaVersion(properties);
-			resolveLegacyUiVersion(refapp, properties);
+			resolveReferenceApplicationVersions(refapp, properties);
 		}
 		properties.setProperty("package", packageName);
 		mavenSession.getUserProperties().putAll(properties);
@@ -416,20 +421,31 @@ public class CreateProject extends AbstractTask {
 		return v1.lower(v2);
 	}
 
-	private void resolveLegacyUiVersion(String refappVersion, Properties properties) throws MojoExecutionException {
-		String legacyuiVersion = "2.0.0";
+	private void resolveReferenceApplicationVersions(String refappVersion, Properties properties) {
+		Properties modelProperties = null;
 		try {
 			Model model = loadReferenceApplicationModel(refappVersion);
-			Properties modelProperties = model.getProperties();
-			String resolved = modelProperties.getProperty("legacyuiVersion");
-			if (resolved != null) {
-				legacyuiVersion = resolved;
-				log.info("Resolved legacyuiVersion {} from Reference Application {}", legacyuiVersion, refappVersion);
-			}
+			modelProperties = model.getProperties();
 		} catch (Exception e) {
-			log.warn("Could not resolve legacyuiVersion from Reference Application {}; defaulting to {}", refappVersion, legacyuiVersion);
+			log.debug("Could not load Reference Application {}", refappVersion, e);
 		}
-		properties.setProperty("legacyuiVersion", legacyuiVersion);
+		properties.setProperty("legacyuiVersion", resolveReferenceApplicationVersion(modelProperties,
+				"legacyuiVersion", "legacyuiVersion", DEFAULT_REFAPP_LEGACYUI_VERSION, refappVersion));
+		// The module parent manages openmrs-api and openmrs-test with openmrsPlatformVersion, and those entries take
+		// precedence over the ones imported from the Reference Application, so pass on the core version it uses.
+		properties.setProperty("openmrsPlatformVersion", resolveReferenceApplicationVersion(modelProperties,
+				"openMRSVersion", "openmrsPlatformVersion", DEFAULT_REFAPP_PLATFORM_VERSION, refappVersion));
+	}
+
+	String resolveReferenceApplicationVersion(Properties modelProperties, String refappProperty, String name,
+			String defaultVersion, String refappVersion) {
+		String resolved = modelProperties == null ? null : modelProperties.getProperty(refappProperty);
+		if (StringUtils.isNotBlank(resolved) && !resolved.contains("${")) {
+			log.info("Resolved {} {} from Reference Application {}", name, resolved, refappVersion);
+			return resolved;
+		}
+		log.warn("Could not resolve {} from Reference Application {}; defaulting to {}", name, refappVersion, defaultVersion);
+		return defaultVersion;
 	}
 
 	private Model loadReferenceApplicationModel(String version) throws MojoExecutionException {

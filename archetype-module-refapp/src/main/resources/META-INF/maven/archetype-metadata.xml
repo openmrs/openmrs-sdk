@@ -18,6 +18,9 @@
         <requiredProperty key="moduleAuthor" />
 		<requiredProperty key="moduleClassnamePrefix" />
 		<requiredProperty key="openmrsRefappVersion" />
+		<requiredProperty key="openmrsPlatformVersion">
+			<defaultValue>2.4.0</defaultValue>
+		</requiredProperty>
 		<requiredProperty key="javaVersion">
 			<defaultValue>8</defaultValue>
 		</requiredProperty>

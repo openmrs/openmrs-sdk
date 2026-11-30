@@ -104,6 +104,9 @@
 
     <properties>
         <openmrsRefappVersion>${openmrsRefappVersion}</openmrsRefappVersion>
+        <!-- The core version of the Reference Application above. The parent uses it for openmrs-api and
+             openmrs-test, and those entries take precedence over the versions imported from the Reference Application. -->
+        <openmrsPlatformVersion>${openmrsPlatformVersion}</openmrsPlatformVersion>
         <javaVersion>${javaVersion}</javaVersion>
         <legacyuiVersion>${legacyuiVersion}</legacyuiVersion>
 #if( $useRelease == "true" )
